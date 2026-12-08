@@ -2,7 +2,7 @@
 
 ## Overview
 
-Library for Unit RTC and the built-in RX8130CE RTC using [M5UnitUnified](https://github.com/m5stack/M5UnitUnified).  
+Library for Unit RTC and the built-in RTCs (RX8130CE / BM8563) of M5Stack controllers using [M5UnitUnified](https://github.com/m5stack/M5UnitUnified).  
 M5UnitUnified is a library for unified handling of various M5 units products.
 
 ### SKU:U126 (Unit RTC)
@@ -10,9 +10,19 @@ M5UnitUnified is a library for unified handling of various M5 units products.
 Unit RTC is a programmable real-time clock module that integrates the HYM8563 low-power CMOS real-time clock/calendar chip.
 It uses the I2C communication interface (address 0x51). This library also supports the compatible BM8563 / PCF8563 (UnitPCF8563).
 
-### Built-in RX8130CE
+### Built-in RTC
 
-The Epson RX8130CE real-time clock built into M5Stack boards such as Tab5 (UnitRX8130, on the internal I2C bus, address 0x32).
+Several M5Stack controllers have a built-in RTC on the internal I2C bus (`M5.In_I2C`).
+
+|Board|Chip|Class|Charging (`config_t::charge`)|Interrupt output|
+|---|---|---|---|---|
+|Tab5|RX8130CE (0x32)|`Tab5BuiltinRTC`|true (supercapacitor)|Do not use (drives the power controller)|
+|ToughC5|RX8130CE (0x32)|`UnitRX8130`|**false** (CR2032 primary cell)|Polling only (relayed and latched by the M5PM1)|
+|StickS3|RX8130CE (0x32)|`UnitRX8130`|**false**|Polling only|
+|Core2 / CoreS3 / StickCPlus / StickCPlus2 / Paper / Dial|BM8563 (0x51)|`UnitPCF8563`|-|Polling only (INT goes to the power circuit)|
+|CoreInk|BM8563 (0x51)|`UnitPCF8563`|-|INT also on G19|
+
+Set `internal_rtc = false` in `M5.config()` so that `M5.Rtc` does not use the same chip.
 
 On Tab5 use `Tab5BuiltinRTC` (a UnitRX8130 subclass). The interrupt output of the RX8130CE drives the power controller of
 Tab5, and a periodic timer interrupt left enabled can make it unbootable. `Tab5BuiltinRTC` refuses the timer and the
@@ -53,28 +63,30 @@ The M5Unified compatible `setAlarmIRQ()` / `setTimerIRQ()` enable it, as M5Unifi
 See also [examples/UnitUnified](examples/UnitUnified)
 
 - [UnitRTC/NTPSync](examples/UnitUnified/UnitRTC/NTPSync): Gets the time from NTP over Wi-Fi and sets the RTC.
-  It can also use the built-in RX8130CE of Tab5 (see below)
+  It can also use the built-in RTC (see below)
 - [UnitRTC/AlarmNotify](examples/UnitUnified/UnitRTC/AlarmNotify): Sets an alarm one minute ahead and notifies when it fires.
-  It can also use the built-in RX8130CE of Tab5
+  It can also use the built-in RTC
 - [UnitRTC/PeriodicTimer](examples/UnitUnified/UnitRTC/PeriodicTimer): Fires the countdown timer periodically.
-  It can also use the built-in RX8130CE of Tab5
+  It can also use the built-in RTC
 - [UnitRTC/ViaPaHub](examples/UnitUnified/UnitRTC/ViaPaHub): Reads the date and time through PaHub (ch:0).
   Requires [M5Unit-HUB](https://github.com/m5stack/M5Unit-HUB).
 
 ### For ArduinoIDE settings
 
-NTPSync / AlarmNotify / PeriodicTimer work with Unit RTC by default. To use the built-in RX8130CE of Tab5, choose the
+NTPSync / AlarmNotify / PeriodicTimer work with Unit RTC by default. To use the built-in RTC, choose the
 define symbol in the source of the example (e.g. `examples/UnitUnified/UnitRTC/NTPSync/main/NTPSync.cpp`).
 
 ```cpp
 // *************************************************************
 // Choose one define symbol to match the RTC you are using
 // *************************************************************
-#if !defined(USING_UNIT_RTC) && !defined(BUILTIN_UNIT_RX8130)
+#if !defined(USING_UNIT_RTC) && !defined(BUILTIN_UNIT_RX8130) && !defined(BUILTIN_UNIT_PCF8563)
 // For Unit RTC (U126)
 #define USING_UNIT_RTC
-// For Tab5 (C145) built-in RX8130CE (internal I2C)
+// For the built-in RX8130CE (internal I2C) of Tab5 (C145) / ToughC5 / StickS3
 // #define BUILTIN_UNIT_RX8130
+// For the built-in BM8563 (internal I2C) of Core2 / CoreS3 / StickCPlus / StickCPlus2 / Paper / CoreInk / Dial etc.
+// #define BUILTIN_UNIT_PCF8563
 #endif
 ```
 
@@ -84,7 +96,8 @@ NTPSync takes the Wi-Fi credentials from `EXAMPLE_SSID` / `EXAMPLE_PASSWORD`. Fi
 With an empty SSID, the config stored in NVS by an earlier connection is used.
 
 AlarmNotify / PeriodicTimer poll the flags with update() and do not enable the interrupt output, so they can run with
-the built-in RX8130CE of Tab5 (`BUILTIN_UNIT_RX8130`, which uses `Tab5BuiltinRTC`).
+any built-in RTC. `BUILTIN_UNIT_RX8130` uses `Tab5BuiltinRTC` on Tab5 and `UnitRX8130` (no charging) on ToughC5 /
+StickS3; `BUILTIN_UNIT_PCF8563` uses `UnitPCF8563`.
 
 ### For ESP-IDF settings
 
@@ -93,7 +106,8 @@ the built-in RX8130CE of Tab5 (`BUILTIN_UNIT_RX8130`, which uses `Tab5BuiltinRTC
 
 On ESP-IDF native builds (`idf.py`), the RTC of NTPSync / AlarmNotify / PeriodicTimer is selected via Kconfig instead
 of editing the source `#define`: `idf.py menuconfig` → **M5Unit-RTC example** → **Target RTC**.
-The **M5Tab5 built-in RX8130CE** option appears only when the target is esp32p4.
+The **Built-in RX8130CE** option appears when the target is esp32p4 / esp32c5 / esp32s3, and the **Built-in BM8563**
+option when it is esp32 / esp32s3.
 The Wi-Fi credentials of NTPSync are set in **NTPSync settings**. ViaPaHub needs no Kconfig choice. Build them directly:
 
 ```sh
