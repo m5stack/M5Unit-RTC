@@ -17,6 +17,7 @@
 #include <utility>
 #include <sys/time.h>
 #include <cstring>
+#include <driver/gpio.h>
 
 using namespace m5::unit::googletest;
 using namespace m5::unit;
@@ -27,8 +28,7 @@ protected:
     // Tab5BuiltinRTC on Tab5 (it refuses the timer and update interrupts)
     virtual UnitRX8130* get_instance() override
     {
-        return (M5.getBoard() == m5::board_t::board_M5Tab5) ? new m5::unit::Tab5BuiltinRTC()
-                                                            : new m5::unit::UnitRX8130();
+        return is_tab5() ? new m5::unit::Tab5BuiltinRTC() : new m5::unit::UnitRX8130();
     }
 
     // The RX8130CE is on the internal bus, not on the GROVE port
@@ -59,6 +59,7 @@ protected:
     {
         if (unit) {
             unit->disableIRQ();
+            clear_irq_relay();
             unit->writeStop(false);
             if (_saved) {
                 time_t now  = _saved_at + (m5::utility::millis() - _saved_ms + 500) / 1000;
@@ -69,12 +70,41 @@ protected:
         I2CComponentTestBase<UnitRX8130>::TearDown();
     }
 
+    static bool is_tab5()
+    {
+        return M5.getBoard() == m5::board_t::board_M5Tab5;
+    }
+    static bool is_toughc5()
+    {
+        return M5.getBoard() == m5::board_t::board_M5ToughC5;
+    }
+
     // On Tab5 the /IRQ output drives the power controller (E_TRG), so it must stay Hi-Z.
+    // On StickS3 where /IRQ goes is not known, so it is kept Hi-Z as well.
     // There, events are checked by the flags only (with AIE/TIE/UIE = 0 the flags are set but /IRQ stays Hi-Z).
     // Tab5BuiltinRTC refuses TIE / UIE; AIE is set only while the clock is held (hold_clock())
-    bool irq_output_allowed() const
+    static bool irq_output_allowed()
     {
-        return M5.getBoard() != m5::board_t::board_M5Tab5;
+        return !is_tab5() && M5.getBoard() != m5::board_t::board_M5StickS3;
+    }
+
+    // Only Tab5 has a rechargeable backup (supercapacitor through 1 kOhm).
+    // Never charge a primary cell (ToughC5: CR2032) or a backup that is not known (StickS3)
+    static bool charge_allowed()
+    {
+        return is_tab5();
+    }
+
+    // ToughC5: /IRQ is relayed by the M5PM1 (PM1 G3), whose IRQ output (GPIO4) stays low until
+    // the PM1 IRQ status is cleared, even after /IRQ is released
+    static void clear_irq_relay()
+    {
+#if defined(CONFIG_IDF_TARGET_ESP32C5)
+        if (is_toughc5() && M5.Power.getType() == m5::Power_Class::pmic_t::pmic_m5pm1) {
+            M5.Power.M5pm1.clearWakeSource();
+            M5.Power.M5pm1.clearIRQStatus();
+        }
+#endif
     }
 
     // Where /IRQ is not allowed, stop the clock (STOP) while AIE is set for settings tests.
@@ -435,7 +465,7 @@ TEST_F(TestRX8130, Timer)
             EXPECT_TRUE(unit->writeTimerInterrupt(true));
             EXPECT_TRUE(unit->readTimerInterrupt(b));
             EXPECT_TRUE(b);
-        } else {
+        } else if (is_tab5()) {
             EXPECT_FALSE(unit->writeTimerInterrupt(true));  // refused by Tab5BuiltinRTC
             b = true;
             EXPECT_TRUE(unit->readTimerInterrupt(b));
@@ -514,7 +544,7 @@ TEST_F(TestRX8130, Timer)
         EXPECT_FALSE(ie);
     }
 
-    // --- TIE is kept by writeTimer() (not where /IRQ is not allowed: Tab5) ---
+    // --- TIE is kept by writeTimer() (not where /IRQ is not allowed: Tab5 / StickS3) ---
     if (irq_output_allowed()) {
         SCOPED_TRACE("TIE kept");
         EXPECT_TRUE(unit->writeTimerInterrupt(true));
@@ -592,7 +622,7 @@ TEST_F(TestRX8130, Update)
         EXPECT_TRUE(unit->writeUpdateInterrupt(true));
         EXPECT_TRUE(unit->readUpdateInterrupt(b));
         EXPECT_TRUE(b);
-    } else {
+    } else if (is_tab5()) {
         EXPECT_FALSE(unit->writeUpdateInterrupt(true));  // refused by Tab5BuiltinRTC
         b = true;
         EXPECT_TRUE(unit->readUpdateInterrupt(b));
@@ -887,13 +917,15 @@ TEST_F(TestRX8130, CompatAPI)
             EXPECT_TRUE(unit->readTimerInterrupt(ie));
             EXPECT_TRUE(ie);
         } else {
-            // Tab5BuiltinRTC refuses a periodic timer IRQ, as M5Unified: the timer is stopped and TIE stays 0
-            EXPECT_EQ(unit->setTimerIRQ(500), 0U);
-            EXPECT_EQ(unit->setAlarmIRQ(2), 0);
-            bool enabled{true};
-            TimerClock clk{};
-            EXPECT_TRUE(unit->readTimerControl(enabled, clk));
-            EXPECT_FALSE(enabled);
+            if (is_tab5()) {
+                // Tab5BuiltinRTC refuses a periodic timer IRQ, as M5Unified: the timer is stopped and TIE stays 0
+                EXPECT_EQ(unit->setTimerIRQ(500), 0U);
+                EXPECT_EQ(unit->setAlarmIRQ(2), 0);
+                bool enabled{true};
+                TimerClock clk{};
+                EXPECT_TRUE(unit->readTimerControl(enabled, clk));
+                EXPECT_FALSE(enabled);
+            }
             ie = true;
             EXPECT_TRUE(unit->readTimerInterrupt(ie));
             EXPECT_FALSE(ie);
@@ -1017,6 +1049,96 @@ TEST_F(TestRX8130, UpdateClearsHandledFlags)
 }
 
 // ============================================================
+// /IRQ output (only where it is allowed)
+// ============================================================
+
+namespace {
+// ToughC5: the PM1 IRQ output (GPIO4, shared with the power button and the touch panel)
+bool relay_low(const bool low, const uint32_t timeout_ms)
+{
+#if defined(CONFIG_IDF_TARGET_ESP32C5)
+    gpio_input_enable(GPIO_NUM_4);
+    auto timeout_at = m5::utility::millis() + timeout_ms;
+    do {
+        if ((gpio_get_level(GPIO_NUM_4) == 0) == low) {
+            return true;
+        }
+        m5::utility::delay(1);
+    } while (m5::utility::millis() <= timeout_at);
+    return false;
+#else
+    (void)low;
+    (void)timeout_ms;
+    return false;
+#endif
+}
+
+// ToughC5: PM1 IRQ_STATUS1 (GPIO IRQ, 0x40)
+uint8_t relay_status()
+{
+#if defined(CONFIG_IDF_TARGET_ESP32C5)
+    return M5.Power.M5pm1.readRegister8(0x40);
+#else
+    return 0;
+#endif
+}
+}  // namespace
+
+TEST_F(TestRX8130, IrqOutput)
+{
+    SCOPED_TRACE(ustr);
+
+    if (!irq_output_allowed()) {
+        GTEST_SKIP() << "/IRQ must stay Hi-Z on this board";
+    }
+
+    // --- Alarm with AIE: /IRQ goes low on the match and stays low until AF is cleared ---
+    {
+        SCOPED_TRACE("Alarm");
+        EXPECT_TRUE(unit->writeDateTime(rtc_datetime_t(rtc_date_t(2026, 10, 22, 4), rtc_time_t(12, 0, 58))));
+        EXPECT_TRUE(unit->writeAlarm(rtc_time_t(12, 1, -1), rtc_date_t(2000, 1, 22, -1)));
+        EXPECT_TRUE(unit->clearAlarmFlag());
+        clear_irq_relay();
+        EXPECT_TRUE(unit->writeAlarmInterrupt(true));
+        EXPECT_TRUE(wait_flag([this](bool& f) { return unit->readAlarmFlag(f); }, 3500));
+        if (is_toughc5()) {
+            EXPECT_TRUE(relay_low(true, 100));
+            EXPECT_NE(relay_status(), 0);
+        }
+
+        EXPECT_TRUE(unit->writeAlarmInterrupt(false));
+        EXPECT_TRUE(unit->clearAlarmFlag());
+        clear_irq_relay();
+        if (is_toughc5()) {
+            EXPECT_TRUE(relay_low(false, 100));
+            EXPECT_EQ(relay_status(), 0);
+        }
+    }
+
+    // --- Timer with TIE (64 Hz source; a 4096 Hz pulse is too short for the PM1 relay) ---
+    {
+        SCOPED_TRACE("Timer");
+        EXPECT_TRUE(unit->clearTimerFlag());
+        EXPECT_TRUE(unit->writeTimerInterrupt(true));
+        EXPECT_EQ(unit->writeTimer(500), 500U);
+        EXPECT_TRUE(wait_flag([this](bool& f) { return unit->readTimerFlag(f); }, 1000));
+        if (is_toughc5()) {
+            EXPECT_TRUE(relay_low(true, 100));
+            EXPECT_NE(relay_status(), 0);
+        }
+
+        EXPECT_EQ(unit->writeTimer(0), 0U);
+        EXPECT_TRUE(unit->writeTimerInterrupt(false));
+        EXPECT_TRUE(unit->clearTimerFlag());
+        clear_irq_relay();
+        if (is_toughc5()) {
+            EXPECT_TRUE(relay_low(false, 100));
+            EXPECT_EQ(relay_status(), 0);
+        }
+    }
+}
+
+// ============================================================
 // begin() applies config_t
 // ============================================================
 
@@ -1026,12 +1148,11 @@ TEST_F(TestRX8130, BeginAppliesConfig)
 
     const auto org = unit->config();
     // Tab5BuiltinRTC charges the backup by default (UnitRX8130 does not)
-    EXPECT_EQ(org.charge, !irq_output_allowed());
+    EXPECT_EQ(org.charge, is_tab5());
     auto cfg = org;
     cfg.fout = ClockOutput::Hz1;
-    // Not the default. Safe on Tab5 (supercapacitor through 1 kOhm);
-    // never run this with true on a board with a primary cell on VBAT (e.g. ToughC5)
-    cfg.charge = !org.charge;
+    // Charging is toggled only where the backup is rechargeable (charge_allowed()); elsewhere it stays off
+    cfg.charge = charge_allowed() ? !org.charge : org.charge;
     unit->config(cfg);
     EXPECT_TRUE(unit->begin());
 

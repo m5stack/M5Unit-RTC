@@ -5,6 +5,9 @@
  */
 /*
   UnitTest for UnitPCF8563
+  Default: the Unit RTC on the GROVE port (I2CComponentTestBase).
+  With -DTEST_BUILTIN: the board's built-in BM8563 (Core2 / CoreS3 / StickC Plus / StickC Plus2 / Paper /
+  CoreInk / Dial) over M5.In_I2C.
 */
 #include <gtest/gtest.h>
 #include <Wire.h>
@@ -15,6 +18,7 @@
 #include <unit/unit_PCF8563.hpp>
 #include <type_traits>
 #include <utility>
+#include <driver/gpio.h>
 
 using namespace m5::unit::googletest;
 using namespace m5::unit;
@@ -26,6 +30,18 @@ protected:
     {
         return new m5::unit::UnitPCF8563();
     }
+
+#if defined(TEST_BUILTIN)
+    // The built-in RTC is on the internal bus, not on the GROVE port
+    virtual bool begin() override
+    {
+        if (!M5.In_I2C.isEnabled()) {
+            M5_LOGE("In_I2C is not enabled");
+            return false;
+        }
+        return Units.add(*unit, M5.In_I2C) && Units.begin();
+    }
+#endif
 
     // Keep the unit clock: save the date/time and restore it (plus the elapsed time) after each test.
     // Interrupts and STOP are reset before and after each test, so that a failed test does not affect the next
@@ -1052,6 +1068,66 @@ TEST_F(TestPCF8563, InvalidValues)
     EXPECT_TRUE(unit->readDate(rd));
     EXPECT_EQ(rd.weekDay, 2);
 }
+
+// ============================================================
+// INT output of the built-in RTC
+// ============================================================
+
+#if defined(TEST_BUILTIN)
+namespace {
+// INT is readable by the ESP32 on CoreInk only (G19). On the other boards it goes to the power circuit
+// (power hold, AXP192 PWRON, AXP2101 IRQ), so only the flags are checked there
+bool int_low(const bool low, const uint32_t timeout_ms)
+{
+#if defined(CONFIG_IDF_TARGET_ESP32)
+    if (M5.getBoard() == m5::board_t::board_M5StackCoreInk) {
+        gpio_set_direction(GPIO_NUM_19, GPIO_MODE_INPUT);
+        auto timeout_at = m5::utility::millis() + timeout_ms;
+        do {
+            if ((gpio_get_level(GPIO_NUM_19) == 0) == low) {
+                return true;
+            }
+            m5::utility::delay(1);
+        } while (m5::utility::millis() <= timeout_at);
+        return false;
+    }
+#endif
+    (void)low;
+    (void)timeout_ms;
+    return true;
+}
+}  // namespace
+
+TEST_F(TestPCF8563, IntOutput)
+{
+    SCOPED_TRACE(ustr);
+
+    // The timer with TIE drives INT low while TF is set (level mode, TI_TP = 0)
+    bool org_pulse{};
+    EXPECT_TRUE(unit->readTimerInterruptPulse(org_pulse));
+    EXPECT_TRUE(unit->writeTimerInterruptPulse(false));
+    EXPECT_TRUE(int_low(false, 100));
+
+    EXPECT_TRUE(unit->writeTimerInterrupt(true));
+    EXPECT_EQ(unit->writeTimer(2000), 2000U);
+    bool fired{};
+    auto start_at = m5::utility::millis();
+    do {
+        m5::utility::delay(10);
+        EXPECT_TRUE(unit->readTimerFlag(fired));
+    } while (!fired && !m5::utility::hasElapsed(start_at, 3000));
+    EXPECT_TRUE(fired);
+    EXPECT_TRUE(int_low(true, 100));
+
+    // Released by clearing TF
+    EXPECT_EQ(unit->writeTimer(0), 0U);
+    EXPECT_TRUE(unit->writeTimerInterrupt(false));
+    EXPECT_TRUE(unit->clearTimerFlag());
+    EXPECT_TRUE(int_low(false, 100));
+
+    EXPECT_TRUE(unit->writeTimerInterruptPulse(org_pulse));
+}
+#endif
 
 // ============================================================
 // Writing CONTROL2 keeps the flag that is not cleared, and does not set it
