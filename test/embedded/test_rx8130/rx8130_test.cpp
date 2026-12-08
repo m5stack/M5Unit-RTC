@@ -80,16 +80,15 @@ protected:
     }
 
     // On Tab5 the /IRQ output drives the power controller (E_TRG), so it must stay Hi-Z.
-    // On StickS3 where /IRQ goes is not known, so it is kept Hi-Z as well.
     // There, events are checked by the flags only (with AIE/TIE/UIE = 0 the flags are set but /IRQ stays Hi-Z).
     // Tab5BuiltinRTC refuses TIE / UIE; AIE is set only while the clock is held (hold_clock())
     static bool irq_output_allowed()
     {
-        return !is_tab5() && M5.getBoard() != m5::board_t::board_M5StickS3;
+        return !is_tab5();
     }
 
     // Only Tab5 has a rechargeable backup (supercapacitor through 1 kOhm).
-    // Never charge a primary cell (ToughC5: CR2032) or a backup that is not known (StickS3)
+    // Never charge a primary cell (ToughC5: CR2032)
     static bool charge_allowed()
     {
         return is_tab5();
@@ -544,7 +543,7 @@ TEST_F(TestRX8130, Timer)
         EXPECT_FALSE(ie);
     }
 
-    // --- TIE is kept by writeTimer() (not where /IRQ is not allowed: Tab5 / StickS3) ---
+    // --- TIE is kept by writeTimer() (not where /IRQ is not allowed: Tab5) ---
     if (irq_output_allowed()) {
         SCOPED_TRACE("TIE kept");
         EXPECT_TRUE(unit->writeTimerInterrupt(true));

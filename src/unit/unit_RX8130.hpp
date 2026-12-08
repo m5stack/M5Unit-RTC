@@ -19,7 +19,7 @@ namespace unit {
 /*!
   @class UnitRX8130
   @brief Real-time clock using Epson RX8130CE
-  @details The RX8130CE is built into several M5Stack controllers (Tab5, ToughC5, StickS3, StampPLC, PaperColor, etc.)
+  @details The RX8130CE is built into several M5Stack controllers (Tab5, ToughC5, StampPLC, PaperColor, etc.)
   on the internal I2C bus. Add it with the internal bus, e.g. `Units.add(rtc, M5.In_I2C)`, and set
   `internal_rtc = false` in M5.config() so that M5.Rtc does not use the same chip.
   For the Tab5 use Tab5BuiltinRTC (see the IRQ notes).
@@ -58,7 +58,6 @@ public:
           - Tab5, StampPLC: supercapacitor / rechargeable cell through 1 kOhm, set true to keep the backup charged
             (true by default in Tab5BuiltinRTC)
           - ToughC5: CR2032 primary cell directly on VBAT, keep false
-          - StickS3: keep false
           - StopWatch, PaperColor, PaperMono: no backup cell, no effect
           @note The default is false (the power-on state of the chip). begin() always writes CHGEN, so false also
           stops charging enabled before (e.g. by M5Unified)
