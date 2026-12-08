@@ -15,7 +15,7 @@ choice EXAMPLE_RTC_VARIANT
         bool "Built-in RX8130CE of Tab5 / ToughC5 (internal I2C)"
         depends on IDF_TARGET_ESP32P4 || IDF_TARGET_ESP32C5
     config EXAMPLE_BUILTIN_UNIT_PCF8563
-        bool "Built-in BM8563 of Core2 / CoreS3 / StickCPlus / Paper / CoreInk / Dial etc. (internal I2C)"
+        bool "Built-in BM8563 of Core2 / CoreS3 / StickC / StickCPlus / Paper / CoreInk / Dial etc. (internal I2C)"
         depends on IDF_TARGET_ESP32 || IDF_TARGET_ESP32S3
 endchoice
 

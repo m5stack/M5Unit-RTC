@@ -23,7 +23,7 @@
 #define USING_UNIT_RTC
 // For the built-in RX8130CE (internal I2C) of Tab5 (C145) / ToughC5
 // #define BUILTIN_UNIT_RX8130
-// For the built-in BM8563 (internal I2C) of Core2 / CoreS3 / StickCPlus / StickCPlus2 / Paper / CoreInk / Dial etc.
+// For the built-in BM8563 of Core2 / CoreS3 / StickC / StickCPlus / StickCPlus2 / Paper / CoreInk / Dial etc.
 // #define BUILTIN_UNIT_PCF8563
 #endif
 #include <esp_idf_version.h>

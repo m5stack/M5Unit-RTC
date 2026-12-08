@@ -18,7 +18,7 @@ Several M5Stack controllers have a built-in RTC on the internal I2C bus (`M5.In_
 |---|---|---|---|---|
 |Tab5|RX8130CE (0x32)|`Tab5BuiltinRTC`|true (supercapacitor)|Do not use (drives the power controller)|
 |ToughC5|RX8130CE (0x32)|`UnitRX8130`|**false** (CR2032 primary cell)|Polling only (relayed and latched by the M5PM1)|
-|Core2 / CoreS3 / StickCPlus / StickCPlus2 / Paper / Dial|BM8563 (0x51)|`UnitPCF8563`|-|Polling only (INT goes to the power circuit)|
+|Core2 / CoreS3 / StickC / StickCPlus / StickCPlus2 / Paper / Dial|BM8563 (0x51)|`UnitPCF8563`|-|Polling only (INT goes to the power circuit)|
 |CoreInk|BM8563 (0x51)|`UnitPCF8563`|-|INT also on G19|
 
 Set `internal_rtc = false` in `M5.config()` so that `M5.Rtc` does not use the same chip.
@@ -84,7 +84,7 @@ define symbol in the source of the example (e.g. `examples/UnitUnified/UnitRTC/N
 #define USING_UNIT_RTC
 // For the built-in RX8130CE (internal I2C) of Tab5 (C145) / ToughC5
 // #define BUILTIN_UNIT_RX8130
-// For the built-in BM8563 (internal I2C) of Core2 / CoreS3 / StickCPlus / StickCPlus2 / Paper / CoreInk / Dial etc.
+// For the built-in BM8563 of Core2 / CoreS3 / StickC / StickCPlus / StickCPlus2 / Paper / CoreInk / Dial etc.
 // #define BUILTIN_UNIT_PCF8563
 #endif
 ```

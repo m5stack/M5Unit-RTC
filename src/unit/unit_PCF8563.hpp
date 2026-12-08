@@ -19,9 +19,9 @@ namespace unit {
 /*!
   @class UnitPCF8563
   @brief Real-time clock unit using PCF8563 compatible chip (BM8563/HYM8563)
-  @details Also usable for the BM8563 built into M5Stack controllers (Core2, CoreS3, StickCPlus, StickCPlus2, Paper,
-  CoreInk, Dial, etc.) on the internal I2C bus. Add it with the internal bus, e.g. `Units.add(rtc, M5.In_I2C)`, and set
-  `internal_rtc = false` in M5.config() so that M5.Rtc does not use the same chip.
+  @details Also usable for the BM8563 built into M5Stack controllers (Core2, CoreS3, StickC, StickCPlus, StickCPlus2,
+  Paper, CoreInk, Dial, etc.) on the internal I2C bus. Add it with the internal bus, e.g.
+  `Units.add(rtc, M5.In_I2C)`, and set `internal_rtc = false` in M5.config() so that M5.Rtc does not use the same chip.
   @note On these boards the INT pin of the built-in BM8563 goes to the power circuit (it turns the board on), so
   an interrupt enabled (AIE / TIE) can power the board on while it is off. Only the CoreInk also connects it to a GPIO
   (G19), so the hardware interrupt mode is usable only there.
