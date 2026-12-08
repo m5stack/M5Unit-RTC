@@ -377,9 +377,11 @@ public:
     ///@name Status
     ///@{
     /*!
-      @brief Read voltage-low flag (battery backup status)
-      @param[out] low True if voltage is low (VL bit in seconds register)
+      @brief Read voltage-low flag
+      @param[out] low True if the clock integrity is not guaranteed (VL bit in seconds register). Time data may be
+      invalid
       @return True if successful
+      @note Cleared when the time is written (writeTime() / writeDateTime())
      */
     bool readVoltLow(bool& low);
     ///@}
