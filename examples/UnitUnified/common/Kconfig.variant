@@ -12,8 +12,11 @@ choice EXAMPLE_RTC_VARIANT
     config EXAMPLE_USING_UNIT_RTC
         bool "Unit RTC (U126, I2C / GROVE)"
     config EXAMPLE_BUILTIN_UNIT_RX8130
-        bool "M5Tab5 built-in RX8130CE (internal I2C)"
-        depends on IDF_TARGET_ESP32P4
+        bool "Built-in RX8130CE of Tab5 / ToughC5 / StickS3 (internal I2C)"
+        depends on IDF_TARGET_ESP32P4 || IDF_TARGET_ESP32C5 || IDF_TARGET_ESP32S3
+    config EXAMPLE_BUILTIN_UNIT_PCF8563
+        bool "Built-in BM8563 of Core2 / CoreS3 / StickCPlus / Paper / CoreInk / Dial etc. (internal I2C)"
+        depends on IDF_TARGET_ESP32 || IDF_TARGET_ESP32S3
 endchoice
 
 endmenu
