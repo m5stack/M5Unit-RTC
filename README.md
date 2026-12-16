@@ -135,6 +135,10 @@ NTPSync uses Wi-Fi, so it does not support ESP32-H2 (NanoH2). On ESP32-P4 (Tab5)
 co-processor (esp_hosted), which needs ESP-IDF 5.3 or later. The Wi-Fi settings are for Tab5: on CoreP4X NTPSync
 skips the NTP sync and shows the time of the RTC.
 
+If the configure of NTPSync for ESP32-P4 stops with `Missing required kconfig option after retry`, the ESP-IDF
+Component Manager is too old for the current esp_hosted. Update it to 2.5 or later in the ESP-IDF environment:
+`python -m pip install "idf-component-manager~=2.5"`.
+
 ## Support via [PaHub](https://docs.m5stack.com/en/unit/Unit-PaHub%20v2.1)
 
 |Unit|Support|Note|

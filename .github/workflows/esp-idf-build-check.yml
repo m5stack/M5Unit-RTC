@@ -127,6 +127,8 @@ jobs:
           esp_idf_version: ${{ matrix.idf }}
           target: ${{ matrix.target }}
           path: examples/UnitUnified/UnitRTC/NTPSync
+          # IDF 5.5.4 image: idf-component-manager < 2.5 stops with "Missing required kconfig option" on esp_hosted (P4)
+          command: ${{ (matrix.idf == 'v5.5.4' && matrix.target == 'esp32p4') && 'python -m pip install -q "idf-component-manager~=2.5" && idf.py build' || 'idf.py build' }}
 
   # The examples with the built-in RX8130CE of Tab5: the Kconfig option only exists on esp32p4, and the Tab5 Wi-Fi
   # of NTPSync (esp_hosted) needs IDF 5.3+.
@@ -155,6 +157,8 @@ jobs:
           esp_idf_version: ${{ matrix.idf }}
           target: esp32p4
           path: examples/UnitUnified/UnitRTC/${{ matrix.example }}
+          # IDF 5.5.4 image: idf-component-manager < 2.5 stops with "Missing required kconfig option" on esp_hosted
+          command: ${{ matrix.idf == 'v5.5.4' && 'python -m pip install -q "idf-component-manager~=2.5" && idf.py build' || 'idf.py build' }}
 
   # NTPSync with the built-in RTC of the other boards: RX8130CE of ToughC5 (esp32c5) / CoreP4X (esp32p4) and BM8563 of
   # Core2 (esp32).
@@ -186,5 +190,6 @@ jobs:
           esp_idf_version: v5.5.4
           target: ${{ matrix.target }}
           path: examples/UnitUnified/UnitRTC/NTPSync
-          # CoreP4X (ESP32-P4 rev v3) adds common/sdkconfig.corep4x
-          command: idf.py ${{ matrix.args }} build
+          # CoreP4X (ESP32-P4 rev v3) adds common/sdkconfig.corep4x. The IDF 5.5.4 image has an idf-component-manager
+          # older than 2.5, which stops with "Missing required kconfig option" on esp_hosted (P4)
+          command: python -m pip install -q "idf-component-manager~=2.5" && idf.py ${{ matrix.args }} build
