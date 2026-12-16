@@ -18,6 +18,7 @@ Several M5Stack controllers have a built-in RTC on the internal I2C bus (`M5.In_
 |---|---|---|---|---|
 |Tab5|RX8130CE (0x32)|`Tab5BuiltinRTC`|true (supercapacitor)|Do not use (drives the power controller)|
 |ToughC5|RX8130CE (0x32)|`ToughC5BuiltinRTC`|**false** (CR2032 primary cell, refused)|Polling only (relayed and latched by the M5PM1)|
+|CoreP4X|RX8130CE (0x32)|`UnitRX8130`|false (10 uF capacitor)|Allowed (goes to the M5PM1, not latched)|
 |Core2 / CoreS3 / StickC / StickCPlus / StickCPlus2 / Paper / Dial|BM8563 (0x51)|`UnitPCF8563`|-|Polling only (INT goes to the power circuit)|
 |CoreInk|BM8563 (0x51)|`UnitPCF8563`|-|INT also on G19|
 
@@ -80,11 +81,16 @@ define symbol in the source of the example (e.g. `examples/UnitUnified/UnitRTC/N
 // *************************************************************
 // Choose one define symbol to match the RTC you are using
 // *************************************************************
-#if !defined(USING_UNIT_RTC) && !defined(BUILTIN_UNIT_RX8130) && !defined(BUILTIN_UNIT_PCF8563)
+#if !defined(USING_UNIT_RTC) && !defined(BUILTIN_TAB5_RX8130) && !defined(BUILTIN_TOUGHC5_RX8130) && \
+    !defined(BUILTIN_COREP4X_RX8130) && !defined(BUILTIN_UNIT_RX8130) && !defined(BUILTIN_UNIT_PCF8563)
 // For Unit RTC (U126)
 #define USING_UNIT_RTC
-// For the built-in RX8130CE (internal I2C) of Tab5 (C145) / ToughC5
-// #define BUILTIN_UNIT_RX8130
+// For the built-in RX8130CE (internal I2C) of Tab5 (C145)
+// #define BUILTIN_TAB5_RX8130
+// For the built-in RX8130CE (internal I2C) of ToughC5
+// #define BUILTIN_TOUGHC5_RX8130
+// For the built-in RX8130CE (internal I2C) of CoreP4X (C157)
+// #define BUILTIN_COREP4X_RX8130
 // For the built-in BM8563 of Core2 / CoreS3 / StickC / StickCPlus / StickCPlus2 / Paper / CoreInk / Dial etc.
 // #define BUILTIN_UNIT_PCF8563
 #endif
@@ -96,8 +102,10 @@ NTPSync takes the Wi-Fi credentials from `EXAMPLE_SSID` / `EXAMPLE_PASSWORD`. Fi
 With an empty SSID, the config stored in NVS by an earlier connection is used.
 
 AlarmNotify / PeriodicTimer poll the flags with update() and do not enable the interrupt output, so they can run with
-any built-in RTC. `BUILTIN_UNIT_RX8130` uses `Tab5BuiltinRTC` on Tab5 and `ToughC5BuiltinRTC` (refuses charging) on ToughC5;
-`BUILTIN_UNIT_PCF8563` uses `UnitPCF8563`.
+any built-in RTC. `BUILTIN_TAB5_RX8130` uses `Tab5BuiltinRTC`, `BUILTIN_TOUGHC5_RX8130` `ToughC5BuiltinRTC` (refuses
+charging), `BUILTIN_COREP4X_RX8130` `UnitRX8130` and `BUILTIN_UNIT_PCF8563` `UnitPCF8563`. The example stops when the
+board does not match the chosen built-in RX8130. `BUILTIN_UNIT_RX8130` (0.2.0) is the former name of
+`BUILTIN_TAB5_RX8130`: it is deprecated (a `#warning`) and will be removed.
 
 ### For ESP-IDF settings
 
@@ -106,8 +114,8 @@ any built-in RTC. `BUILTIN_UNIT_RX8130` uses `Tab5BuiltinRTC` on Tab5 and `Tough
 
 On ESP-IDF native builds (`idf.py`), the RTC of NTPSync / AlarmNotify / PeriodicTimer is selected via Kconfig instead
 of editing the source `#define`: `idf.py menuconfig` → **M5Unit-RTC example** → **Target RTC**.
-The **Built-in RX8130CE** option appears when the target is esp32p4 / esp32c5, and the **Built-in BM8563**
-option when it is esp32 / esp32s3.
+The **Built-in RX8130CE of Tab5** / **of CoreP4X** options appear when the target is esp32p4, **of ToughC5** when it is
+esp32c5, and the **Built-in BM8563** option when it is esp32 / esp32s3.
 The Wi-Fi credentials of NTPSync are set in **NTPSync settings**. ViaPaHub needs no Kconfig choice. Build them directly:
 
 ```sh
@@ -116,8 +124,16 @@ idf.py set-target esp32s3               # or esp32 / esp32c5 / esp32c6 / esp32h2
 idf.py build flash monitor
 ```
 
+CoreP4X has a newer ESP32-P4 (rev v3) than Tab5, and one image cannot boot on both. Build it with `-DM5_BOARD=corep4x`
+(it adds `common/sdkconfig.corep4x`) in its own build directory and sdkconfig:
+
+```sh
+idf.py -B build_corep4x -DSDKCONFIG=build_corep4x/sdkconfig -DIDF_TARGET=esp32p4 -DM5_BOARD=corep4x build
+```
+
 NTPSync uses Wi-Fi, so it does not support ESP32-H2 (NanoH2). On ESP32-P4 (Tab5) the Wi-Fi runs on the ESP32-C6
-co-processor (esp_hosted), which needs ESP-IDF 5.3 or later.
+co-processor (esp_hosted), which needs ESP-IDF 5.3 or later. The Wi-Fi settings are for Tab5: on CoreP4X NTPSync
+skips the NTP sync and shows the time of the RTC.
 
 ## Support via [PaHub](https://docs.m5stack.com/en/unit/Unit-PaHub%20v2.1)
 

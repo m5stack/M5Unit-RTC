@@ -1,0 +1,5 @@
+# CoreP4X (ESP32-P4 rev v3.x). Added after the other defaults when the build is configured with -DM5_BOARD=corep4x:
+#   idf.py -B build_corep4x -DSDKCONFIG=build_corep4x/sdkconfig -DIDF_TARGET=esp32p4 -DM5_BOARD=corep4x build
+# sdkconfig.defaults.esp32p4 selects the pre-v3 silicon of the Tab5 (rev v0.0 - v1.99), which a rev v3 chip refuses
+# to boot. One image cannot cover both, so CoreP4X gets its own build directory and sdkconfig.
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=n

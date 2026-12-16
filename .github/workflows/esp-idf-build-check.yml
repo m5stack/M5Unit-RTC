@@ -147,7 +147,7 @@ jobs:
       - name: Select Kconfig variant
         run: |
           echo "" >> examples/UnitUnified/common/sdkconfig.defaults
-          echo "CONFIG_EXAMPLE_BUILTIN_UNIT_RX8130=y" >> examples/UnitUnified/common/sdkconfig.defaults
+          echo "CONFIG_EXAMPLE_BUILTIN_TAB5_RX8130=y" >> examples/UnitUnified/common/sdkconfig.defaults
 
       - name: ESP-IDF build
         uses: espressif/esp-idf-ci-action@v1
@@ -156,7 +156,8 @@ jobs:
           target: esp32p4
           path: examples/UnitUnified/UnitRTC/${{ matrix.example }}
 
-  # NTPSync with the built-in RTC of the other boards: RX8130CE of ToughC5 (esp32c5) and BM8563 of Core2 (esp32).
+  # NTPSync with the built-in RTC of the other boards: RX8130CE of ToughC5 (esp32c5) / CoreP4X (esp32p4) and BM8563 of
+  # Core2 (esp32).
   # The library code is the same as the Tab5 / Unit RTC builds; this checks the Kconfig variants.
   build-builtin:
     name: v5.5.4 ${{ matrix.target }} UnitRTC NTPSync (${{ matrix.board }} built-in ${{ matrix.chip }})
@@ -167,7 +168,8 @@ jobs:
       max-parallel: 20
       matrix:
         include:
-          - {target: esp32c5, board: ToughC5, chip: RX8130, variant: CONFIG_EXAMPLE_BUILTIN_UNIT_RX8130}
+          - {target: esp32c5, board: ToughC5, chip: RX8130, variant: CONFIG_EXAMPLE_BUILTIN_TOUGHC5_RX8130}
+          - {target: esp32p4, board: CoreP4X, chip: RX8130, variant: CONFIG_EXAMPLE_BUILTIN_COREP4X_RX8130, args: -DM5_BOARD=corep4x}
           - {target: esp32, board: Core2, chip: BM8563, variant: CONFIG_EXAMPLE_BUILTIN_UNIT_PCF8563}
     steps:
       - name: Checkout
@@ -184,3 +186,5 @@ jobs:
           esp_idf_version: v5.5.4
           target: ${{ matrix.target }}
           path: examples/UnitUnified/UnitRTC/NTPSync
+          # CoreP4X (ESP32-P4 rev v3) adds common/sdkconfig.corep4x
+          command: idf.py ${{ matrix.args }} build

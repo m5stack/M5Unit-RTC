@@ -146,7 +146,7 @@ jobs:
             archi: esp32
             platform-version: 3.3.10
             board: m5stack_tab5
-            build-properties: "-DBUILTIN_UNIT_RX8130"
+            build-properties: "-DBUILTIN_TAB5_RX8130"
           - unit: UnitRTC
             sketch: AlarmNotify
             platform-url: https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/arduino/package_m5stack_index.json
@@ -154,7 +154,7 @@ jobs:
             archi: esp32
             platform-version: 3.3.10
             board: m5stack_tab5
-            build-properties: "-DBUILTIN_UNIT_RX8130"
+            build-properties: "-DBUILTIN_TAB5_RX8130"
           - unit: UnitRTC
             sketch: PeriodicTimer
             platform-url: https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/arduino/package_m5stack_index.json
@@ -162,7 +162,7 @@ jobs:
             archi: esp32
             platform-version: 3.3.10
             board: m5stack_tab5
-            build-properties: "-DBUILTIN_UNIT_RX8130"
+            build-properties: "-DBUILTIN_TAB5_RX8130"
           # NTPSync with the built-in RX8130CE of ToughC5
           - unit: UnitRTC
             sketch: NTPSync
@@ -171,7 +171,7 @@ jobs:
             archi: esp32
             platform-version: 3.3.10
             board: m5stack_toughc5
-            build-properties: "-DBUILTIN_UNIT_RX8130"
+            build-properties: "-DBUILTIN_TOUGHC5_RX8130"
           # NTPSync with the built-in BM8563 of Core2
           - unit: UnitRTC
             sketch: NTPSync

@@ -101,7 +101,7 @@ jobs:
         include:
           - {unit: UnitRTC, example: AlarmNotify, board: Core, framework: Arduino, espressif32: latest}
           - {unit: UnitRTC, example: PeriodicTimer, board: Core, framework: Arduino, espressif32: latest}
-          # NTPSync with a built-in RTC (-DBUILTIN_UNIT_RX8130 / -DBUILTIN_UNIT_PCF8563 in the env)
+          # NTPSync with a built-in RTC (-DBUILTIN_<BOARD>_RX8130 / -DBUILTIN_UNIT_PCF8563 in the env)
           - {unit: BuiltinRX8130, example: NTPSync, board: Tab5, framework: Arduino, espressif32: latest}
           - {unit: BuiltinRX8130, example: NTPSync, board: ToughC5, framework: Arduino, espressif32: latest}
           - {unit: BuiltinPCF8563, example: NTPSync, board: Core2, framework: Arduino, espressif32: latest}

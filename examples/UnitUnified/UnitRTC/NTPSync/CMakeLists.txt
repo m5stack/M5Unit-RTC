@@ -6,6 +6,10 @@ cmake_minimum_required(VERSION 3.16.0)
 # Wi-Fi settings in sdkconfig.defaults.esp32p4).
 set(SDKCONFIG_DEFAULTS
     "${CMAKE_CURRENT_LIST_DIR}/../../common/sdkconfig.defaults;${CMAKE_CURRENT_LIST_DIR}/sdkconfig.defaults")
+# CoreP4X (ESP32-P4 rev v3): -DM5_BOARD=corep4x adds the rev v3 setting last (see common/sdkconfig.corep4x)
+if(M5_BOARD STREQUAL "corep4x")
+    list(APPEND SDKCONFIG_DEFAULTS "${CMAKE_CURRENT_LIST_DIR}/../../common/sdkconfig.corep4x")
+endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # M5 log level (E=1 / W=2 / I=3 / D=4 / V=5) for all components.
 # M5_LOG_LEVEL drives M5Utility lib logs (incl. the unit internals); CORE_DEBUG_LEVEL is the

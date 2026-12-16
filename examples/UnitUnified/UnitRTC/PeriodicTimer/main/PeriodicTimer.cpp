@@ -20,13 +20,25 @@
 // *************************************************************
 // Choose one define symbol to match the RTC you are using
 // *************************************************************
-#if !defined(USING_UNIT_RTC) && !defined(BUILTIN_UNIT_RX8130) && !defined(BUILTIN_UNIT_PCF8563)
+#if !defined(USING_UNIT_RTC) && !defined(BUILTIN_TAB5_RX8130) && !defined(BUILTIN_TOUGHC5_RX8130) && \
+    !defined(BUILTIN_COREP4X_RX8130) && !defined(BUILTIN_UNIT_RX8130) && !defined(BUILTIN_UNIT_PCF8563)
 // For Unit RTC (U126)
 #define USING_UNIT_RTC
-// For the built-in RX8130CE (internal I2C) of Tab5 (C145) / ToughC5
-// #define BUILTIN_UNIT_RX8130
+// For the built-in RX8130CE (internal I2C) of Tab5 (C145)
+// #define BUILTIN_TAB5_RX8130
+// For the built-in RX8130CE (internal I2C) of ToughC5
+// #define BUILTIN_TOUGHC5_RX8130
+// For the built-in RX8130CE (internal I2C) of CoreP4X (C157)
+// #define BUILTIN_COREP4X_RX8130
 // For the built-in BM8563 of Core2 / CoreS3 / StickC / StickCPlus / StickCPlus2 / Paper / CoreInk / Dial etc.
 // #define BUILTIN_UNIT_PCF8563
+#endif
+// BUILTIN_UNIT_RX8130 is the former name of BUILTIN_TAB5_RX8130 (deprecated, to be removed)
+#if defined(BUILTIN_UNIT_RX8130)
+#warning "BUILTIN_UNIT_RX8130 is deprecated, use BUILTIN_TAB5_RX8130"
+#if !defined(BUILTIN_TAB5_RX8130)
+#define BUILTIN_TAB5_RX8130
+#endif
 #endif
 #include <sys/time.h>
 #include <algorithm>
@@ -56,15 +68,27 @@ m5::unit::UnitUnified Units;
 #if defined(USING_UNIT_RTC)
 #pragma message("Using Unit RTC")
 m5::unit::UnitRTC unit;
-#elif defined(BUILTIN_UNIT_RX8130)
-#pragma message("Using the built-in RX8130")
-#if defined(CONFIG_IDF_TARGET_ESP32P4)
-m5::unit::Tab5BuiltinRTC unit;  // charges the backup supercapacitor (BT1) by default
-#elif defined(CONFIG_IDF_TARGET_ESP32C5)
-m5::unit::ToughC5BuiltinRTC unit;  // refuses charging the backup CR2032
-#else
-#error "BUILTIN_UNIT_RX8130 is for Tab5 (ESP32-P4) or ToughC5 (ESP32-C5)"
+#elif defined(BUILTIN_TAB5_RX8130)
+#pragma message("Using the built-in RX8130 of Tab5")
+#if !defined(CONFIG_IDF_TARGET_ESP32P4)
+#error "BUILTIN_TAB5_RX8130 is for Tab5 (ESP32-P4)"
 #endif
+m5::unit::Tab5BuiltinRTC unit;  // charges the backup supercapacitor (BT1) by default
+#define BUILTIN_RX8130_BOARD m5::board_t::board_M5Tab5
+#elif defined(BUILTIN_TOUGHC5_RX8130)
+#pragma message("Using the built-in RX8130 of ToughC5")
+#if !defined(CONFIG_IDF_TARGET_ESP32C5)
+#error "BUILTIN_TOUGHC5_RX8130 is for ToughC5 (ESP32-C5)"
+#endif
+m5::unit::ToughC5BuiltinRTC unit;  // refuses charging the backup CR2032
+#define BUILTIN_RX8130_BOARD m5::board_t::board_M5ToughC5
+#elif defined(BUILTIN_COREP4X_RX8130)
+#pragma message("Using the built-in RX8130 of CoreP4X")
+#if !defined(CONFIG_IDF_TARGET_ESP32P4)
+#error "BUILTIN_COREP4X_RX8130 is for CoreP4X (ESP32-P4)"
+#endif
+m5::unit::UnitRX8130 unit;  // no board restriction (the backup is a 10 uF capacitor)
+#define BUILTIN_RX8130_BOARD m5::board_t::board_M5CoreP4X
 #elif defined(BUILTIN_UNIT_PCF8563)
 #pragma message("Using the built-in BM8563")
 m5::unit::UnitPCF8563 unit;
@@ -139,11 +163,10 @@ void setup()
     cfg.on_timer = on_timer;
     unit.config(cfg);
 
-#if defined(BUILTIN_UNIT_RX8130) || defined(BUILTIN_UNIT_PCF8563)
-#if defined(BUILTIN_UNIT_RX8130)
-    const auto board = M5.getBoard();
-    if (board != m5::board_t::board_M5Tab5 && board != m5::board_t::board_M5ToughC5) {
-        M5_LOGE("The board has no built-in RX8130");
+#if defined(BUILTIN_RX8130_BOARD) || defined(BUILTIN_UNIT_PCF8563)
+#if defined(BUILTIN_RX8130_BOARD)
+    if (M5.getBoard() != BUILTIN_RX8130_BOARD) {
+        M5_LOGE("The board does not match the chosen built-in RX8130");
         m5::unit::wiring::failStop();
     }
 #endif
