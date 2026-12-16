@@ -52,6 +52,25 @@ public:
         config(cfg);
     }
 };
+
+/*!
+  @class ToughC5BuiltinRTC
+  @brief M5Stack ToughC5 built-in RTC (RX8130CE on the internal I2C bus)
+  @details UnitRX8130 subclass for the ToughC5. The backup of the chip is a CR2032 primary cell, so charging is
+  refused: writeBatteryCharge(true) returns false, and begin() fails if config_t::charge is true.
+  @warning The /IRQ of the chip goes to the M5PM1, which latches it (see the IRQ notes of UnitRX8130)
+ */
+class ToughC5BuiltinRTC : public UnitRX8130 {
+public:
+    /*!
+      @brief Constructor
+      @param addr I2C address
+     */
+    explicit ToughC5BuiltinRTC(const uint8_t addr = DEFAULT_ADDRESS) : UnitRX8130(addr)
+    {
+        _charge_allowed = false;  // CR2032 primary cell on VBAT
+    }
+};
 }  // namespace unit
 }  // namespace m5
 #endif

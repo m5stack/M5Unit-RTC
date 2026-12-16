@@ -17,7 +17,7 @@ Several M5Stack controllers have a built-in RTC on the internal I2C bus (`M5.In_
 |Board|Chip|Class|Charging (`config_t::charge`)|Interrupt output|
 |---|---|---|---|---|
 |Tab5|RX8130CE (0x32)|`Tab5BuiltinRTC`|true (supercapacitor)|Do not use (drives the power controller)|
-|ToughC5|RX8130CE (0x32)|`UnitRX8130`|**false** (CR2032 primary cell)|Polling only (relayed and latched by the M5PM1)|
+|ToughC5|RX8130CE (0x32)|`ToughC5BuiltinRTC`|**false** (CR2032 primary cell, refused)|Polling only (relayed and latched by the M5PM1)|
 |Core2 / CoreS3 / StickC / StickCPlus / StickCPlus2 / Paper / Dial|BM8563 (0x51)|`UnitPCF8563`|-|Polling only (INT goes to the power circuit)|
 |CoreInk|BM8563 (0x51)|`UnitPCF8563`|-|INT also on G19|
 
@@ -28,7 +28,8 @@ Tab5, and a periodic timer interrupt left enabled can make it unbootable. `Tab5B
 update interrupts (as M5Unified does on Tab5) and charges the backup supercapacitor by default.
 
 Charging of the backup battery (`config_t::charge`) is off by default. Turn it on only when a rechargeable battery or a
-supercapacitor is on VBAT (e.g. Tab5, StampPLC). Never turn it on with a primary cell (e.g. the CR2032 of ToughC5).
+supercapacitor is on VBAT (e.g. Tab5, StampPLC). Never turn it on with a primary cell (e.g. the CR2032 of ToughC5:
+`ToughC5BuiltinRTC` refuses it).
 
 ### Interrupt output
 
@@ -95,7 +96,7 @@ NTPSync takes the Wi-Fi credentials from `EXAMPLE_SSID` / `EXAMPLE_PASSWORD`. Fi
 With an empty SSID, the config stored in NVS by an earlier connection is used.
 
 AlarmNotify / PeriodicTimer poll the flags with update() and do not enable the interrupt output, so they can run with
-any built-in RTC. `BUILTIN_UNIT_RX8130` uses `Tab5BuiltinRTC` on Tab5 and `UnitRX8130` (no charging) on ToughC5;
+any built-in RTC. `BUILTIN_UNIT_RX8130` uses `Tab5BuiltinRTC` on Tab5 and `ToughC5BuiltinRTC` (refuses charging) on ToughC5;
 `BUILTIN_UNIT_PCF8563` uses `UnitPCF8563`.
 
 ### For ESP-IDF settings

@@ -188,6 +188,7 @@ UnitRX8130::~UnitRX8130()
 UnitRX8130::UnitRX8130(UnitRX8130&& other) noexcept
     : Component(std::move(other)),
       _periodic_irq{other._periodic_irq},
+      _charge_allowed{other._charge_allowed},
       _cfg{other._cfg},
       _isr_fired{other._isr_fired},
       _isr_pin{other._isr_pin}
@@ -208,6 +209,7 @@ UnitRX8130& UnitRX8130::operator=(UnitRX8130&& other) noexcept
         remove_isr();
         Component::operator=(std::move(other));
         _periodic_irq      = other._periodic_irq;
+        _charge_allowed    = other._charge_allowed;
         _cfg               = other._cfg;
         _isr_fired         = other._isr_fired;
         _isr_pin           = other._isr_pin;
@@ -244,6 +246,10 @@ void UnitRX8130::rebind_isr()
 
 bool UnitRX8130::begin()
 {
+    if (_cfg.charge && !_charge_allowed) {
+        M5_LIB_LOGE("Charging is not allowed on this RTC (config_t::charge)");
+        return false;
+    }
     // Remove the handler of an earlier begin()
     remove_isr();
     _isr_fired = false;
@@ -1050,6 +1056,10 @@ bool UnitRX8130::readBatteryCharge(bool& enabled)
 
 bool UnitRX8130::writeBatteryCharge(const bool enabled)
 {
+    if (enabled && !_charge_allowed) {
+        M5_LIB_LOGE("Charging is not allowed on this RTC");
+        return false;
+    }
     return write_register_bits(CONTROL1_REG, CTRL1_CHGEN, enabled ? CTRL1_CHGEN : 0);
 }
 

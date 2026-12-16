@@ -25,10 +25,17 @@ using namespace m5::unit::rx8130;
 
 class TestRX8130 : public I2CComponentTestBase<UnitRX8130> {
 protected:
-    // Tab5BuiltinRTC on Tab5 (it refuses the timer and update interrupts)
+    // Tab5BuiltinRTC on Tab5 (it refuses the timer and update interrupts), ToughC5BuiltinRTC on ToughC5 (it refuses
+    // charging)
     virtual UnitRX8130* get_instance() override
     {
-        return is_tab5() ? new m5::unit::Tab5BuiltinRTC() : new m5::unit::UnitRX8130();
+        if (is_tab5()) {
+            return new m5::unit::Tab5BuiltinRTC();
+        }
+        if (is_toughc5()) {
+            return new m5::unit::ToughC5BuiltinRTC();
+        }
+        return new m5::unit::UnitRX8130();
     }
 
     // The RX8130CE is on the internal bus, not on the GROVE port
@@ -1175,6 +1182,38 @@ TEST_F(TestRX8130, BeginAppliesConfig)
 }
 
 // ============================================================
+// ToughC5BuiltinRTC refuses charging (CR2032 primary cell)
+// ============================================================
+
+TEST_F(TestRX8130, ChargeRefused)
+{
+    SCOPED_TRACE(ustr);
+
+    if (!is_toughc5()) {
+        GTEST_SKIP() << "ToughC5 only";
+    }
+
+    bool chg{true};
+    EXPECT_FALSE(unit->writeBatteryCharge(true));
+    EXPECT_TRUE(unit->readBatteryCharge(chg));
+    EXPECT_FALSE(chg);
+    EXPECT_TRUE(unit->writeBatteryCharge(false));
+
+    // begin() fails on config_t::charge = true, without touching the chip
+    const auto org = unit->config();
+    auto cfg       = org;
+    cfg.charge     = true;
+    unit->config(cfg);
+    EXPECT_FALSE(unit->begin());
+    chg = true;
+    EXPECT_TRUE(unit->readBatteryCharge(chg));
+    EXPECT_FALSE(chg);
+
+    unit->config(org);
+    EXPECT_TRUE(unit->begin());
+}
+
+// ============================================================
 // The units are movable (their own move, which also moves the ISR handler of begin())
 // ============================================================
 
@@ -1182,6 +1221,8 @@ static_assert(std::is_nothrow_move_constructible<UnitRX8130>::value, "UnitRX8130
 static_assert(std::is_nothrow_move_assignable<UnitRX8130>::value, "UnitRX8130 must be move assignable");
 static_assert(std::is_nothrow_move_constructible<Tab5BuiltinRTC>::value, "Tab5BuiltinRTC must be movable");
 static_assert(std::is_nothrow_move_assignable<Tab5BuiltinRTC>::value, "Tab5BuiltinRTC must be move assignable");
+static_assert(std::is_nothrow_move_constructible<ToughC5BuiltinRTC>::value, "ToughC5BuiltinRTC must be movable");
+static_assert(std::is_nothrow_move_assignable<ToughC5BuiltinRTC>::value, "ToughC5BuiltinRTC must be move assignable");
 
 TEST(UnitRX8130Move, KeepsConfig)
 {
@@ -1213,4 +1254,12 @@ TEST(UnitRX8130Move, KeepsConfig)
     Tab5BuiltinRTC u{std::move(t)};
     EXPECT_TRUE(u.config().charge);
     EXPECT_FALSE(u.writeTimerInterrupt(true));  // refused before any I2C access
+
+    // ToughC5BuiltinRTC keeps its refusal of charging through a move
+    ToughC5BuiltinRTC p;
+    ToughC5BuiltinRTC q{std::move(p)};
+    EXPECT_FALSE(q.writeBatteryCharge(true));  // refused before any I2C access
+    ToughC5BuiltinRTC r;
+    r = std::move(q);
+    EXPECT_FALSE(r.writeBatteryCharge(true));
 }

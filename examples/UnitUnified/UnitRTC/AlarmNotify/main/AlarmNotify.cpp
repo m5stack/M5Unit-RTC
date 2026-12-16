@@ -58,7 +58,7 @@ m5::unit::UnitRTC unit;
 #if defined(CONFIG_IDF_TARGET_ESP32P4)
 m5::unit::Tab5BuiltinRTC unit;  // charges the backup supercapacitor (BT1) by default
 #elif defined(CONFIG_IDF_TARGET_ESP32C5)
-m5::unit::UnitRX8130 unit;  // ToughC5: the backup battery is not charged (config_t::charge is false)
+m5::unit::ToughC5BuiltinRTC unit;  // refuses charging the backup CR2032
 #else
 #error "BUILTIN_UNIT_RX8130 is for Tab5 (ESP32-P4) or ToughC5 (ESP32-C5)"
 #endif
