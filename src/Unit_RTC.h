@@ -62,13 +62,16 @@ public:
     Unit_RTC(uint8_t addr);
     void begin();
     void begin(TwoWire *wire);
+    /// Start the selected bus as an I2C controller. Pass SCL first, then SDA and the frequency in Hz.
     void begin(TwoWire *wire, uint8_t scl, uint8_t sda, uint32_t i2c_freq);
     void getBm8563Time(void);
 
     int setTime(rtc_time_type *RTC_TimeStruct);
     int setDate(rtc_date_type *RTC_DateStruct);
 
+    /// Read the RTC time into the supplied structure. The ESP32 system clock is unchanged.
     void getTime(rtc_time_type *RTC_TimeStruct);
+    /// Read the RTC date into the supplied structure. The ESP32 system clock is unchanged.
     void getDate(rtc_date_type *RTC_DateStruct);
 
     int setAlarmIRQ(int afterSeconds);
