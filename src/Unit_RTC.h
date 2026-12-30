@@ -69,9 +69,7 @@ public:
     int setTime(rtc_time_type *RTC_TimeStruct);
     int setDate(rtc_date_type *RTC_DateStruct);
 
-    /// Read the RTC time into the supplied structure. The ESP32 system clock is unchanged.
     void getTime(rtc_time_type *RTC_TimeStruct);
-    /// Read the RTC date into the supplied structure. The ESP32 system clock is unchanged.
     void getDate(rtc_date_type *RTC_DateStruct);
 
     int setAlarmIRQ(int afterSeconds);
