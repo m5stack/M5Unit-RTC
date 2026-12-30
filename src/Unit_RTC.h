@@ -62,6 +62,7 @@ public:
     Unit_RTC(uint8_t addr);
     void begin();
     void begin(TwoWire *wire);
+    /// Start the selected bus as an I2C controller. Pass SCL first, then SDA and the frequency in Hz.
     void begin(TwoWire *wire, uint8_t scl, uint8_t sda, uint32_t i2c_freq);
     void getBm8563Time(void);
 
