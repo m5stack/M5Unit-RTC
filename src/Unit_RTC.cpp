@@ -34,7 +34,7 @@ void Unit_RTC::begin(TwoWire *wire)
 void Unit_RTC::begin(TwoWire *wire, uint8_t scl, uint8_t sda, uint32_t i2c_freq)
 {
     _wire = wire;
-    _wire->begin(DEVICE_ADDR, sda, scl, i2c_freq);
+    _wire->begin(sda, scl, i2c_freq);
     writeReg(0x00, 0x00);
     writeReg(0x01, 0x00);
     writeReg(0x0D, 0x00);
